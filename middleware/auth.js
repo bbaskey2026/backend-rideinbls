@@ -58,17 +58,41 @@ export const authMiddleware = async (req, res, next) => {
   }
 };
 
-export const adminOnly = (req, res, next) => {
-  if (!req.user || req.user.role !== "admin") {
-    return res.status(403).json({
-      success: false,
-      message: "Forbidden. Administrator privileges required.",
-    });
-  }
-  next();
+export const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required. Please login.",
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Forbidden. Access denied for role: '${req.user.role}'. Required role(s): [${allowedRoles.join(", ")}]`,
+      });
+    }
+
+    next();
+  };
 };
 
+export const adminOnly = authorizeRoles("admin");
 export const adminMiddleware = adminOnly;
+export const managerOrAdmin = authorizeRoles("admin", "manager");
+export const driverOnly = authorizeRoles("driver");
+export const driverOrAdmin = authorizeRoles("admin", "driver");
+export const userOnly = authorizeRoles("user");
 
-export default { authMiddleware, adminOnly, adminMiddleware };
+export default {
+  authMiddleware,
+  authorizeRoles,
+  adminOnly,
+  adminMiddleware,
+  managerOrAdmin,
+  driverOnly,
+  driverOrAdmin,
+  userOnly,
+};
 
